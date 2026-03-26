@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feliz Cumpleaños</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #000; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+  canvas { display: block; width: 100%; max-width: 680px; border-radius: 12px; cursor: pointer; }
+
+  #overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  #overlay.active { display: flex; }
+  #overlay iframe {
+    width: 90vw;
+    max-width: 700px;
+    height: 75vh;
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 0 60px #ff69b4aa;
+  }
+  #closeBtn {
+    margin-top: 18px;
+    background: transparent;
+    border: 1.5px solid #ff69b4;
+    color: #ff9de2;
+    font-size: 15px;
+    padding: 8px 28px;
+    border-radius: 30px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: background 0.2s;
+  }
+  #closeBtn:hover { background: #ff69b422; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="overlay">
+  <iframe id="videoFrame" src="" allowfullscreen allow="autoplay"></iframe>
+  <button id="closeBtn" onclick="closeVideo()">✕ Cerrar</button>
+</div>
+
+<script>
+const VIDEO_URL = 'https://lcuyo830-lgtm.github.io/principalmente-te-quiero/';
+
+function openVideo() {
+  document.getElementById('videoFrame').src = VIDEO_URL;
+  document.getElementById('overlay').classList.add('active');
+}
+function closeVideo() {
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('videoFrame').src = '';
+}
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+canvas.width = 680;
+canvas.height = 680;
+const W = canvas.width, H = canvas.height;
+let t = 0;
+
+const COLORS = ['#ff6eb4','#ff9de2','#ffd700','#ffec6e','#ff4da6','#ff85c2','#c77dff','#ff69b4','#fff176','#ff3da6','#ff1493','#ffb347'];
+
+function heartPoint(a) {
+  return {
+    x: 16 * Math.pow(Math.sin(a), 3),
+    y: -(13*Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a))
+  };
+}
+
+const N = 1800;
+const parts = [];
+for (let i = 0; i < N; i++) {
+  const a = Math.random() * Math.PI * 2;
+  const hp = heartPoint(a);
+  const noise = 0.6 + Math.random() * 0.4;
+  parts.push({
+    hx: hp.x * 14 * noise,
+    hy: hp.y * 14 * noise,
+    ox: (Math.random()-0.5)*W*1.2,
+    oy: (Math.random()-0.5)*H,
+    color: COLORS[Math.floor(Math.random()*COLORS.length)],
+    size: 0.7 + Math.random()*2,
+    phase: Math.random()*Math.PI*2,
+    spd: 0.007+Math.random()*0.013,
+    alpha: 0.5+Math.random()*0.5,
+    jitter: 0.8+Math.random()*1.4
+  });
+}
+
+const rising = Array.from({length:80},()=>({
+  x: Math.random()*W,
+  y: H*0.7+Math.random()*H*0.3,
+  vy: 0.3+Math.random()*1.4,
+  color: COLORS[Math.floor(Math.random()*COLORS.length)],
+  size: 0.8+Math.random()*2.2,
+  alpha: 0.2+Math.random()*0.5,
+  phase: Math.random()*Math.PI*2
+}));
+
+const words  = ['felicidad','celebracion','vida','suenos','amor','alegria','exito','luz','paz','magia','corazon','ilusion'];
+const words2 = ['Para ti mi amor','En este dia especial','Te amo con todo el corazon','Que tus suenos se cumplan'];
+
+let textAlpha=0, subAlpha=0;
+function lerp(a,b,f){return a+(b-a)*f;}
+
+// Click detection on orb
+const ORB_CX = () => W/2;
+const ORB_CY = () => H*0.37;
+const ORB_R  = 40;
+
+canvas.addEventListener('click', function(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top)  * scaleY;
+  const dx = mx - ORB_CX();
+  const dy = my - ORB_CY();
+  if (Math.sqrt(dx*dx + dy*dy) < ORB_R + 10) {
+    openVideo();
+  }
+});
+
+canvas.addEventListener('mousemove', function(e) {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top)  * scaleY;
+  const dx = mx - ORB_CX();
+  const dy = my - ORB_CY();
+  canvas.style.cursor = Math.sqrt(dx*dx+dy*dy) < ORB_R+10 ? 'pointer' : 'default';
+});
+
+function drawBg(){
+  const bg=ctx.createRadialGradient(W/2,H*0.38,0,W/2,H*0.38,W*0.75);
+  bg.addColorStop(0,'#12001e');
+  bg.addColorStop(0.5,'#07000f');
+  bg.addColorStop(1,'#000000');
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,W,H);
+}
+
+function drawStars(){
+  for(let i=0;i<160;i++){
+    const sx=(i*613%W), sy=(i*397%(H*0.85));
+    const b=0.25+0.55*Math.abs(Math.sin(t*0.018+i));
+    ctx.globalAlpha=b;
+    ctx.fillStyle='#ffffff';
+    ctx.beginPath();
+    ctx.arc(sx,sy,0.4+(i%3)*0.35,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawBeams(){
+  const cx=W/2, cy=H*0.37;
+  for(let b=0;b<6;b++){
+    const a=(b/6)*Math.PI*2+t*0.004;
+    const len=200+40*Math.sin(t*0.025+b);
+    const c=COLORS[b%COLORS.length];
+    const g=ctx.createLinearGradient(cx,cy,cx+Math.cos(a)*len,cy+Math.sin(a)*len);
+    g.addColorStop(0,c+'44');
+    g.addColorStop(1,c+'00');
+    ctx.strokeStyle=g;
+    ctx.lineWidth=10+5*Math.sin(t*0.03+b);
+    ctx.globalAlpha=0.13;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(a)*len*2.5,cy+Math.sin(a)*len*2.5);
+    ctx.stroke();
+  }
+  ctx.globalAlpha=1;
+}
+
+function drawHeartGlow(cx,cy,pulse){
+  const rs=[130,90,55,28];
+  const cs=['#ff1493','#ffd700','#ff6eb4','#ffffff'];
+  const as=[0.035,0.07,0.12,0.22];
+  for(let i=0;i<4;i++){
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,rs[i]*(1+0.07*pulse));
+    g.addColorStop(0,cs[i]+Math.floor(as[i]*255).toString(16).padStart(2,'0'));
+    g.addColorStop(1,cs[i]+'00');
+    ctx.fillStyle=g;
+    ctx.beginPath();
+    ctx.arc(cx,cy,rs[i]*(1+0.07*pulse),0,Math.PI*2);
+    ctx.fill();
+  }
+}
+
+function drawCenterOrb(cx,cy,pulse){
+  const r=36+4*pulse;
+  // Pulsing ring hint
+  ctx.globalAlpha=0.25+0.15*Math.abs(pulse);
+  ctx.strokeStyle='#ffd700';
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r+12+6*Math.abs(pulse),0,Math.PI*2);
+  ctx.stroke();
+  ctx.globalAlpha=1;
+
+  const g=ctx.createRadialGradient(cx,cy-r*0.2,r*0.1,cx,cy,r);
+  g.addColorStop(0,'#fff9f9');
+  g.addColorStop(0.3,'#ffd6ec');
+  g.addColorStop(0.7,'#ff69b4');
+  g.addColorStop(1,'#9b005088');
+  ctx.fillStyle=g;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.7)';
+  ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,Math.PI*2);
+  ctx.stroke();
+
+  // Play icon
+  ctx.fillStyle='rgba(255,255,255,0.95)';
+  ctx.shadowColor='#ff69b4';
+  ctx.shadowBlur=12;
+  ctx.beginPath();
+  ctx.moveTo(cx-9,cy-13);
+  ctx.lineTo(cx+16,cy);
+  ctx.lineTo(cx-9,cy+13);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur=0;
+
+  // "Toca aqui" label
+  ctx.globalAlpha=0.7+0.3*Math.abs(pulse);
+  ctx.fillStyle='#ffd700';
+  ctx.font='bold 9px sans-serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.shadowColor='#ff69b4';
+  ctx.shadowBlur=6;
+  ctx.fillText('▶ TOCA', cx, cy+r+14);
+  ctx.shadowBlur=0;
+  ctx.globalAlpha=1;
+}
+
+function drawRingText(wordArr, radiusX, radiusY, cy, speed, fontSize, color, glowColor, direction){
+  const cx = W/2;
+  const full = wordArr.map(w => '  ' + w + '  *').join('');
+  ctx.save();
+  ctx.font = `500 ${fontSize}px sans-serif`;
+  const charW = fontSize * 0.62;
+  const totalLen = full.length * charW;
+  const circ = Math.PI * (3*(radiusX+radiusY) - Math.sqrt((3*radiusX+radiusY)*(radiusX+3*radiusY)));
+  const repeat = Math.ceil(circ / totalLen) + 1;
+  const repeated = full.repeat(repeat);
+  const offset = (t * speed * direction) % (Math.PI * 2);
+  const totalChars = repeated.length;
+  const angleStep = (Math.PI * 2) / totalChars;
+  for(let i = 0; i < totalChars; i++){
+    const a = i * angleStep + offset;
+    const x = cx + Math.cos(a) * radiusX;
+    const y = cy + Math.sin(a) * radiusY;
+    ctx.save();
+    ctx.translate(x, y);
+    const tangent = Math.atan2(Math.cos(a)*radiusY, -Math.sin(a)*radiusX);
+    ctx.rotate(tangent + Math.PI/2);
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = color;
+    ctx.shadowColor = glowColor;
+    ctx.shadowBlur = 8;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `500 ${fontSize}px sans-serif`;
+    ctx.fillText(repeated[i], 0, 0);
+    ctx.restore();
+  }
+  ctx.shadowBlur = 0;
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawText(){
+  if(t>100) textAlpha=Math.min(1,(t-100)/70);
+  if(t>210) subAlpha=Math.min(1,(t-210)/80);
+  const cx=W/2;
+  if(textAlpha>0){
+    ctx.save();
+    ctx.globalAlpha=textAlpha;
+    ctx.textAlign='center';
+    ctx.shadowColor='#ffd700';
+    ctx.shadowBlur=28;
+    ctx.font='bold 36px sans-serif';
+    ctx.fillStyle='#fffde7';
+    ctx.fillText('Feliz Cumpleaños 🎂',cx,H*0.56);
+    ctx.shadowColor='#ff69b4';
+    ctx.shadowBlur=12;
+    ctx.fillStyle='#ffe0f0';
+    ctx.fillText('Feliz Cumpleaños 🎂',cx,H*0.56);
+    ctx.shadowBlur=0;
+    ctx.restore();
+  }
+  if(subAlpha>0){
+    ctx.save();
+    ctx.globalAlpha=subAlpha*0.9;
+    ctx.textAlign='center';
+    ctx.font='400 13px sans-serif';
+    ctx.fillStyle='#ffcce8';
+    ctx.shadowColor='#c77dff';
+    ctx.shadowBlur=8;
+    ctx.fillText('Que este nuevo año esté lleno de alegría,',cx,H*0.604);
+    ctx.fillText('éxito y momentos inolvidables ✨',cx,H*0.628);
+    ctx.shadowBlur=0;
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  drawBg();
+  drawStars();
+  drawBeams();
+
+  const cx=W/2, cy=H*0.37;
+  const pulse=Math.sin(t*0.05);
+  const form=Math.min(1,t/100);
+  const ff=form*form;
+
+  drawHeartGlow(cx,cy,pulse*ff);
+
+  for(let i=0;i<parts.length;i++){
+    const p=parts[i];
+    const tx=cx+p.hx*(1+0.05*pulse*ff);
+    const ty=cy+p.hy*(1+0.05*pulse*ff);
+    const x=lerp(p.ox+cx,tx,ff)+Math.sin(t*p.spd+p.phase)*p.jitter;
+    const y=lerp(p.oy+cy,ty,ff)+Math.cos(t*p.spd*1.2+p.phase)*p.jitter;
+    const flicker=0.55+0.45*Math.abs(Math.sin(t*0.07+p.phase));
+    ctx.globalAlpha=p.alpha*flicker*(0.2+0.8*ff);
+    ctx.fillStyle=p.color;
+    ctx.shadowColor=p.color;
+    ctx.shadowBlur=4;
+    ctx.beginPath();
+    ctx.arc(x,y,p.size,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.shadowBlur=0;
+  ctx.globalAlpha=1;
+
+  if(ff>0.5) drawCenterOrb(cx,cy,pulse);
+
+  for(let i=0;i<rising.length;i++){
+    const r=rising[i];
+    r.y-=r.vy;
+    r.x+=Math.sin(t*0.022+r.phase)*0.6;
+    if(r.y<-10){r.y=H*0.9+Math.random()*80;r.x=Math.random()*W;}
+    ctx.globalAlpha=r.alpha*(0.4+0.3*Math.sin(t*0.04+r.phase));
+    ctx.fillStyle=r.color;
+    ctx.shadowColor=r.color;
+    ctx.shadowBlur=5;
+    ctx.beginPath();
+    ctx.arc(r.x,r.y,r.size,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.shadowBlur=0;
+  ctx.globalAlpha=1;
+
+  drawRingText(words,  195, 32, H*0.79, 0.008, 13, '#ffd700', '#ffaa00',  1);
+  drawRingText(words2, 140, 24, H*0.82, 0.006, 11, '#ff9de2', '#ff1493', -1);
+
+  drawText();
+
+  t++;
+  if(t>9999)t=300;
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
